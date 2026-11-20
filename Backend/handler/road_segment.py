@@ -111,7 +111,7 @@ class RoadSegmentHandler:
             raise HTTPException(status_code=404, detail="road_id does not exist.")
         return {"message": "Road segment deleted successfully.", "road_id": result["road_id"]}
 
-    def get_road_segments_geojson(self, limit, offset, name, min_speed_kph, max_speed_kph):
+    def get_road_segments_geojson(self, limit, offset, name, min_speed_kph, max_speed_kph, bbox):
         if limit < 0 or offset < 0:
             raise HTTPException(status_code=400, detail="limit and offset must be non-negative.")
         if min_speed_kph is not None and min_speed_kph < 0:
@@ -122,5 +122,21 @@ class RoadSegmentHandler:
             if min_speed_kph > max_speed_kph:
                 raise HTTPException(status_code=400, detail="Minimum speed cannot exceed maximum speed.")
 
+        bbox_values = None
+        if bbox is not None:
+            try:
+                bbox_values = [float(value) for value in bbox.split(",")]
+            except ValueError:
+                raise HTTPException(status_code=400, detail="bbox must contain four numbers.")
+
+            if len(bbox_values) != 4:
+                raise HTTPException(status_code=400, detail="bbox must contain four numbers.")
+            if not all(math.isfinite(value) for value in bbox_values):
+                raise HTTPException(status_code=400, detail="bbox values must be finite.")
+
+            min_lon, min_lat, max_lon, max_lat = bbox_values
+            if not (-180 <= min_lon < max_lon <= 180 and -90 <= min_lat < max_lat <= 90):
+                raise HTTPException(status_code=400, detail="Invalid bbox coordinates.")
+                    
         dao = RoadSegmentDao()
-        return dao.get_road_segments_geojson(limit, offset, name, min_speed_kph, max_speed_kph)
+        return dao.get_road_segments_geojson(limit, offset, name, min_speed_kph, max_speed_kph, bbox_values)

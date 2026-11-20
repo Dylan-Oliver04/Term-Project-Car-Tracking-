@@ -270,7 +270,7 @@ class RoadSegmentDao:
             self.pool.putconn(conn)
 
 
-    def get_road_segments_geojson(self, limit, offset, name, min_speed_kph, max_speed_kph):
+    def get_road_segments_geojson(self, limit, offset, name, min_speed_kph, max_speed_kph, bbox):
         # Get Connection from pool
         conn = self.pool.getconn()
         # Now get the cursor. Instead of creating a new one, we use an existing one
@@ -282,6 +282,7 @@ class RoadSegmentDao:
             WHERE (%s IS NULL OR name ILIKE %s)
               AND (%s IS NULL OR speed_limit_kph >= %s)
               AND (%s IS NULL OR speed_limit_kph <= %s)
+              AND (%s IS NULL OR ST_Intersects(geom, ST_MakeEnvelope(%s, %s, %s, %s, 4326)))
         """
         query = """
             SELECT road_id, name, speed_limit_kph, is_oneway,
@@ -290,6 +291,7 @@ class RoadSegmentDao:
             WHERE (%s IS NULL OR name ILIKE %s)
               AND (%s IS NULL OR speed_limit_kph >= %s)
               AND (%s IS NULL OR speed_limit_kph <= %s)
+              AND (%s IS NULL OR ST_Intersects(geom, ST_MakeEnvelope(%s, %s, %s, %s, 4326)))
             ORDER BY road_id
             LIMIT %s OFFSET %s
         """
@@ -297,7 +299,12 @@ class RoadSegmentDao:
             cursor.execute(count_query, (
                 name, f"%{name}%" if name else None,
                 min_speed_kph, min_speed_kph,
-                max_speed_kph, max_speed_kph
+                max_speed_kph, max_speed_kph,
+                bbox,
+                bbox[0] if bbox is not None else None,
+                bbox[1] if bbox is not None else None,
+                bbox[2] if bbox is not None else None,
+                bbox[3] if bbox is not None else None
             ))
             count = cursor.fetchone()[0]
 
@@ -305,6 +312,11 @@ class RoadSegmentDao:
                 name, f"%{name}%" if name else None,
                 min_speed_kph, min_speed_kph,
                 max_speed_kph, max_speed_kph,
+                bbox[0] if bbox is not None else None,
+                bbox[0] if bbox is not None else None,
+                bbox[1] if bbox is not None else None,
+                bbox[2] if bbox is not None else None,
+                bbox[3] if bbox is not None else None,
                 limit, offset
             ))
 

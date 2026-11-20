@@ -74,8 +74,8 @@ async def get_road_segments(limit: int = 20, offset: int = 0, name: str | None =
 
 @app.get("/api/v1/road-segments/geojson")
 async def get_road_segments_geojson(limit: int = 15000, offset: int = 0, name: str | None = None,
-                                   min_speed_kph: int | None = None,max_speed_kph: int | None = None):
-    result = RoadSegmentHandler().get_road_segments_geojson(limit, offset, name, min_speed_kph, max_speed_kph)
+                                   min_speed_kph: int | None = None,max_speed_kph: int | None = None, bbox: str | None = None):
+    result = RoadSegmentHandler().get_road_segments_geojson(limit, offset, name, min_speed_kph, max_speed_kph, bbox)
     return JSONResponse(content=jsonable_encoder(result), media_type="application/geo+json")
 
 @app.get("/api/v1/road-segments/{road_id}")
