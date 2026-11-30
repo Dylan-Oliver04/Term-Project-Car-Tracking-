@@ -13,6 +13,7 @@ from dao.location_ping import Location_Ping, Location_Ping_Update
 from dao.trip import Trip, TripUpdate
 from dao.vehicle_assigment import VehicleAssignmentDAO, VehicleAssignmentCreate, VehicleAssignmentUpdate
 from dao.driver import DriverDAO, DriverCreate, DriverUpdate
+from dao.user import UserSignup, UserLogin
 
 
 # Import Handler Api Specifications from handler folder
@@ -23,6 +24,7 @@ from handler.vehicle_assigment import VehicleAssignmentHandler
 from handler.location_ping import Location_Ping_Handler
 from handler.trip import TripHandler
 from handler.driver import DriverDAO, DriverHandler
+from handler.user import UserHandler
 
 app = FastAPI()
 
@@ -221,4 +223,16 @@ async def update_vehicle_assignment(assignment_id: str, request: VehicleAssignme
 @app.delete("/api/v1/vehicle-assignments/{assignment_id}")
 async def delete_vehicle_assignment(assignment_id: str):
     return VehicleAssignmentHandler().delete_assignment(assignment_id)
+
+@app.post("/api/v1/auth/signup", status_code=201)
+async def signup(user_data: UserSignup):
+    return UserHandler().signup(user_data)
+
+@app.post("/api/v1/auth/login")
+async def login(credentials: UserLogin):
+    return UserHandler().login(credentials)
+
+@app.get("/api/v1/analytics/daily-ping-counts")
+async def get_daily_ping_counts():
+    return Location_Ping_Handler().get_daily_ping_counts()
 
