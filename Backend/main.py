@@ -114,6 +114,17 @@ async def update_parking_area(parking_area_id: int, area_data: ParkingAreaUpdate
 async def delete_parking_area(parking_area_id: int):
     return ParkingAreaHandler().delete_parking_area(parking_area_id)
 
+@app.get("/api/v1/location-pings/latest")
+async def get_latest_pings(bbox: str | None = None):
+    return Location_Ping_Handler().get_latest_pings(bbox)
+
+@app.get("/api/v1/vehicles/{vehicle_id}/breadcrumb")
+async def get_breadcrumb(vehicle_id: int,
+                         start_ts: datetime | None = None,
+                         end_ts: datetime | None = None):
+    return Location_Ping_Handler().get_breadcrumb(vehicle_id, start_ts, end_ts)
+
+
 #5.4 Location Ping
 @app.post("/api/v1/location-pings", status_code=201)
 async def create_location_ping(ping_data: Location_Ping):

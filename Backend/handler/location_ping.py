@@ -205,4 +205,35 @@ class Location_Ping_Handler:
         return dao.get_location_ping_by_vehicle_id(vehicle_id,limit,offset,from_ts,to_ts)
     
 
-   
+    def get_latest_pings(self, bbox=None):
+        box = self.validate_bbox(bbox)
+        items = Location_PingDAO().get_latest_pings(box)
+        return {"items": items, "count": len(items)}
+
+    # GET /api/v1/vehicles/{vehicle_id}/breadcrumb
+    def get_breadcrumb(self, vehicle_id, start_ts, end_ts):
+        if vehicle_id <= 0:
+            raise HTTPException(status_code=400, detail="vehicle_id must be a positive integer.")
+        if start_ts is None or end_ts is None:
+            raise HTTPException(status_code=400, detail="start_ts and end_ts are required.")
+
+        # start_ts, end_ts = _aware(start_ts), _aware(end_ts)
+        if start_ts > end_ts:
+            raise HTTPException(status_code=400, detail="start_ts must not be later than end_ts.")
+
+
+        dao = Location_PingDAO()
+        if not dao.vehicle_exists(vehicle_id):
+            raise HTTPException(status_code=404, detail="Vehicle does not exist.")
+
+
+        points = dao.get_breadcrumb_points(vehicle_id, start_ts, end_ts)
+        trip_id = dao.find_trip_id(vehicle_id, start_ts, end_ts)
+        return {
+            "vehicle_id": vehicle_id,
+            "trip_id": trip_id,
+            "start_ts": start_ts,
+            "end_ts": end_ts,
+            "count": len(points),
+            "points": points,
+        }
