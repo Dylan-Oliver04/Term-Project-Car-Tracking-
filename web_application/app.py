@@ -5,6 +5,7 @@ import os
 from auth import show_auth
 from parking_areas import show_parking_areas
 from road_segments import show_road_segments
+from daily_pings import show_daily_pings
 
 
 # FastAPI connection
@@ -37,7 +38,7 @@ st.sidebar.title("Exploration Menu")
 
 page = st.sidebar.radio(
     "Select a page",
-    ["Parking Areas", "Road Segments"]
+    ["Parking Areas", "Road Segments","Daily Pings"]
 )
 
 # Signed-in user and logout
@@ -55,3 +56,6 @@ if page == "Parking Areas":
 
 elif page == "Road Segments":
     show_road_segments(API_URL)
+
+elif page == "Daily Ping Count":
+    show_daily_pings(API_URL)
