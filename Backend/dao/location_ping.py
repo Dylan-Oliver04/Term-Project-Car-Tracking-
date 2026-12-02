@@ -323,3 +323,90 @@ class Location_PingDAO:
         finally:
             cursor.close()
             self.pool.putconn(conn)
+
+
+    def _fetch_all(self, query, params):
+        conn = self.pool.getconn()
+        cursor = conn.cursor(cursor_factory=DictCursor)
+        try:
+            cursor.execute(query, params)
+            return [dict(row) for row in cursor.fetchall()]
+        finally:
+            cursor.close()
+            self.pool.putconn(conn)
+
+    # GET /api/v1/location-pings/latest
+    def get_latest_pings(self, bbox=None):
+        params = []
+        where = ""
+        if bbox is not None:
+            where = "WHERE ST_Intersects(l.geom, ST_MakeEnvelope(%s, %s, %s, %s, 4326))"
+            params.extend(bbox)
+
+        query = f"""
+            WITH latest AS (
+                SELECT DISTINCT ON (vehicle_id)
+                       ping_id, vehicle_id, ts, geom, speed_kph, heading_deg
+                FROM location_ping
+                WHERE ts IS NOT NULL
+                ORDER BY vehicle_id, ts DESC, ping_id DESC
+            )
+            SELECT l.ping_id, l.vehicle_id, v.plate_number, l.ts,
+                   ST_AsGeoJSON(l.geom)::json AS geom,
+                   l.speed_kph, l.heading_deg
+            FROM latest l
+            JOIN vehicle v ON v.vehicle_id = l.vehicle_id
+            {where}
+            ORDER BY l.vehicle_id
+        """
+        return self._fetch_all(query, tuple(params))
+
+    # GET /api/v1/vehicles/{vehicle_id}/breadcrumb
+    def get_breadcrumb_points(self, vehicle_id, start_ts, end_ts):
+        query = """
+            SELECT ping_id, ts, ST_AsGeoJSON(geom)::json AS geom, speed_kph, heading_deg
+            FROM location_ping
+            WHERE vehicle_id = %(vehicle_id)s
+              AND ts >= %(start_ts)s
+              AND ts <= %(end_ts)s
+              AND geom IS NOT NULL
+            ORDER BY ts ASC, ping_id ASC
+        """
+        return self._fetch_all(query, {"vehicle_id": vehicle_id, "start_ts": start_ts, "end_ts": end_ts})
+
+    def find_trip_id(self, vehicle_id, start_ts, end_ts):
+        query = """
+            SELECT trip_id
+            FROM trip
+            WHERE vehicle_id = %(vehicle_id)s
+              AND start_ts <= %(end_ts)s
+              AND end_ts >= %(start_ts)s
+            ORDER BY EXTRACT(EPOCH FROM (LEAST(end_ts, %(end_ts)s) - GREATEST(start_ts, %(start_ts)s))) DESC,
+                     trip_id ASC
+            LIMIT 1
+        """
+        rows = self._fetch_all(query, {"vehicle_id": vehicle_id, "start_ts": start_ts, "end_ts": end_ts})
+        return rows[0]["trip_id"] if rows else None
+
+    # GET /api/v1/location-pings/daily-counts
+    def get_daily_ping_counts(self, vehicle_id=None, from_ts=None, to_ts=None):
+        conditions = ["ts IS NOT NULL"]
+        params = {}
+        if vehicle_id is not None:
+            conditions.append("vehicle_id = %(vehicle_id)s")
+            params["vehicle_id"] = vehicle_id
+        if from_ts is not None:
+            conditions.append("ts >= %(from_ts)s")
+            params["from_ts"] = from_ts
+        if to_ts is not None:
+            conditions.append("ts <= %(to_ts)s")
+            params["to_ts"] = to_ts
+
+        query = f"""
+            SELECT ts::date AS day, COUNT(*) AS ping_count
+            FROM location_ping
+            WHERE {' AND '.join(conditions)}
+            GROUP BY ts::date
+            ORDER BY ts::date
+        """
+        return self._fetch_all(query, params)
