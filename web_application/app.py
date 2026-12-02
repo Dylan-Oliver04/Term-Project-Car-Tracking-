@@ -5,6 +5,7 @@ import os
 from auth import show_auth
 from parking_areas import show_parking_areas
 from road_segments import show_road_segments
+from daily_pings import show_daily_pings
 from latest_pings import show_latest_pings
 from breadcrumbs import show_breadcrumb
 
@@ -39,7 +40,7 @@ st.sidebar.title("Exploration Menu")
 
 page = st.sidebar.radio(
     "Select a page",
-    ["Parking Areas", "Road Segments","Latest Pings", "Vehicle Breadcrumb"]
+    ["Parking Areas", "Road Segments","Daily Pings","Latest Pings", "Vehicle Breadcrumb"]
 )
 
 # Signed-in user and logout
@@ -58,6 +59,8 @@ if page == "Parking Areas":
 elif page == "Road Segments":
     show_road_segments(API_URL)
 
+elif page == "Daily Ping Count":
+    show_daily_pings(API_URL)
 elif page == "Latest Pings":
     show_latest_pings(API_URL)
 
