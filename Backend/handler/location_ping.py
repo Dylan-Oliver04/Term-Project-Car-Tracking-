@@ -237,3 +237,7 @@ class Location_Ping_Handler:
             "count": len(points),
             "points": points,
         }
+
+    def get_daily_ping_counts(self):
+        dao = Location_PingDAO()
+        return dao.get_daily_ping_counts()

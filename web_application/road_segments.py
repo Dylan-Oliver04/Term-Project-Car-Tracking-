@@ -1,3 +1,10 @@
+# Requirement #4 from the Required Functionality (Page 4)
+# Instructions:
+#   - Display road segments retrieved from the REST API on an interactive map
+#   - When a road segment is selected, display its street name and speed limit
+#   - Provide a bbox filter using either a coordinate-entry form OR a drawable selection on the map. 
+#     The displayed road segments MUST satisfy the selected bbox.
+#   - Display a table containing the SAME road segment records currently shown on the map after filtering
 
 import streamlit as st
 import requests
@@ -6,24 +13,27 @@ from folium.plugins import Draw, Fullscreen
 from streamlit_folium import st_folium
 
 
-# Get road segments from FastAPI
-# Save results for 5 minutes to avoid repeated API requests
+# Retrieve road segments from FastAPI
+# Cache results will be saved & can be reused for 300 seconds (5 Minutes)
+# We used Cache to reduce HTTP Request resulting in faster loads
 @st.cache_data(ttl=300, show_spinner=False)
 def load_road_segments(API_URL, bbox=None):
     all_roads = []
     offset = 0
     limit = 200
 
-    # Get all matching road geometries
+    # Retrieve all matching road geometries
     while True:
         params = {
             "limit": limit,
             "offset": offset
         }
 
+        # Converts bbox coordinates into a single string separated by comma
         if bbox is not None:
             params["bbox"] = ",".join(str(x) for x in bbox)
 
+        # Send a HTTP GET request to the FastAPI
         response = requests.get(
             API_URL + "/api/v1/road-segments/geojson",
             params=params,
@@ -42,12 +52,12 @@ def load_road_segments(API_URL, bbox=None):
 
     return all_roads
 
-
+# Once we have retrieved the data, we can visually present it
 def show_road_segments(API_URL):
 
     st.header("Road Segments")
 
-    # Remember data between Streamlit reruns
+    # Keep/Save information between automatic streamlit reruns
     if "road_features" not in st.session_state:
         st.session_state.road_features = []
 
@@ -60,7 +70,7 @@ def show_road_segments(API_URL):
     if "road_map_version" not in st.session_state:
         st.session_state.road_map_version = 0
 
-    # Automatically load all road segments
+    # Load all road segments when entering the Road_Segment page
     if not st.session_state.road_loaded:
         try:
             with st.spinner("Loading road segments..."):
@@ -72,20 +82,17 @@ def show_road_segments(API_URL):
         except requests.exceptions.RequestException as e:
             st.error(f"Error loading road segments: {e}")
 
-    st.write(
-        "Draw a rectangle on the map to automatically "
-        "filter the road segments."
-    )
+    st.write("For bbox filtering, draw a rectangle on the map")
 
     st.subheader("Road Segments Map")
 
-    # Create the map
+    # Create the initial map with mayaguez coordinates
     m = folium.Map(
         location=[18.2113, -67.1391],
         zoom_start=13
     )
 
-    # Fullscreen button inside the map
+    # Integrated a Fullscreen option for better visualization of the map
     Fullscreen(
         position="topright",
         title="Expand Map",
@@ -93,7 +100,7 @@ def show_road_segments(API_URL):
         force_separate_button=True
     ).add_to(m)
 
-    # Display the road lines
+    # Display the parking polygons on the map
     for feature in st.session_state.road_features:
 
         if feature["geometry"] is None:
@@ -110,15 +117,18 @@ def show_road_segments(API_URL):
 
             points.append([lat, lon])
 
+        # Drawing the parking polygons
+        # Popup displays the information of the polygon
         folium.PolyLine(
             locations=points,
             color="blue",
             weight=5,
             opacity=0.8,
-            popup=(
-                f"Road ID: {road['road_id']}<br>"
-                f"Name: {road['name']}<br>"
-                f"Speed Limit: {road['speed_limit_kph']} km/h"
+            popup=folium.Popup(
+                f"<b>Name:</b> {road['name']}<br>"
+                f"<b>Speed Limit:</b> {road['speed_limit_kph']} km/h",
+                min_width=170,
+                max_width=300
             ),
             tooltip=road["name"]
         ).add_to(m)
@@ -130,15 +140,18 @@ def show_road_segments(API_URL):
             st.session_state.road_applied_bbox
         )
 
+        # Drawing the bbox Rectangle
         folium.Rectangle(
             bounds=[
                 [min_lat, min_lon],
                 [max_lat, max_lon]
             ],
-            color="red",
+            color="green",
             weight=2,
-            fill=False,
-            tooltip="Applied Bounding Box"
+            fill=True,
+            fill_color="green",
+            fill_opacity=0.2,
+            interactive=False
         ).add_to(m)
 
         m.fit_bounds([
@@ -163,7 +176,7 @@ def show_road_segments(API_URL):
         }
     ).add_to(m)
 
-    # Show interactive map
+    # Show interactive map/make the map interactive within streamlit
     map_data = st_folium(
         m,
         width=None,
@@ -172,7 +185,7 @@ def show_road_segments(API_URL):
         returned_objects=["last_active_drawing"]
     )
 
-    # Detect a rectangle drawn on the map
+    # Detecting the bbox rectangle drawn on map
     drawing = map_data.get("last_active_drawing") if map_data else None
 
     if drawing is not None:
@@ -182,6 +195,7 @@ def show_road_segments(API_URL):
 
             coordinates = geometry["coordinates"][0]
 
+            # Get longitudes and latitudes coordinates for the bbox drawn
             longitudes = [point[0] for point in coordinates]
             latitudes = [point[1] for point in coordinates]
 

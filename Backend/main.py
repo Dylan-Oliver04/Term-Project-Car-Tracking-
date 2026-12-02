@@ -235,6 +235,8 @@ async def update_vehicle_assignment(assignment_id: str, request: VehicleAssignme
 async def delete_vehicle_assignment(assignment_id: str):
     return VehicleAssignmentHandler().delete_assignment(assignment_id)
 
+
+
 @app.post("/api/v1/auth/signup", status_code=201)
 async def signup(user_data: UserSignup):
     return UserHandler().signup(user_data)
