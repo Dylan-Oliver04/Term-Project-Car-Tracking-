@@ -21,3 +21,6 @@ tzdata==2026.5
 uvicorn==0.54.0
 streamlit>=1.40
 requests
+folium
+streamlit-folium
+altair
