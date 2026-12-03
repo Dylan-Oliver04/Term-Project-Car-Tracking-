@@ -89,7 +89,8 @@ def show_road_segments(API_URL):
     # Create the initial map with mayaguez coordinates
     m = folium.Map(
         location=[18.2113, -67.1391],
-        zoom_start=13
+        zoom_start=13,
+        prefer_canvas=True
     )
 
     # Integrated a Fullscreen option for better visualization of the map
