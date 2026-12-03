@@ -128,7 +128,7 @@ def show_latest_pings(API_URL):
  # Display the selected bbox
     if st.session_state.latest_bbox is not None:
         min_lon, min_lat, max_lon, max_lat = st.session_state.latest_bbox
-        folium.Rectangle(bounds=[[min_lat, min_lon], [max_lat, max_lon]], color="red", weight=2,fill=False, tooltip="Applied Bounding Box").add_to(m)
+        folium.Rectangle(bounds=[[min_lat, min_lon], [max_lat, max_lon]], color="green", weight=2,fill=True, fill_color = "green", fill_opacity = 0.2, tooltip="Applied Bounding Box").add_to(m)
         m.fit_bounds([[min_lat, min_lon], [max_lat, max_lon]])
 
 
