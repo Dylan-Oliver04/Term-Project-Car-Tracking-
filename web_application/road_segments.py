@@ -20,7 +20,7 @@ from streamlit_folium import st_folium
 def load_road_segments(API_URL, bbox=None):
     all_roads = []
     offset = 0
-    limit = 200
+    limit = 5000
 
     # Retrieve all matching road geometries
     while True:
