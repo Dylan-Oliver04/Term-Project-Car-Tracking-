@@ -76,4 +76,11 @@ create table trip (
     distance_km double precision
 );
 
-
+CREATE TABLE app_user (
+    user_id bigserial PRIMARY KEY,
+    first_name text,
+    last_name text,
+    email text unique,
+    password_hash text,
+    created_at timestamp default now()
+);
