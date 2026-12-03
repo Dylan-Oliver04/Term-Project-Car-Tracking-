@@ -102,36 +102,37 @@ def show_road_segments(API_URL):
     ).add_to(m)
 
     # Display the parking polygons on the map
+    
+    valid_features = []
     for feature in st.session_state.road_features:
 
         if feature["geometry"] is None:
             continue
 
-        coordinates = feature["geometry"]["coordinates"]
-        road = feature["properties"]
+        valid_features.append(feature)
 
-        points = []
+    # Drawing all the road segments using GeoJSON
+    # Popup displays the name and speed limit
+    if valid_features:
 
-        for coordinate in coordinates:
-            lon = coordinate[0]
-            lat = coordinate[1]
-
-            points.append([lat, lon])
-
-        # Drawing the parking polygons
-        # Popup displays the information of the polygon
-        folium.PolyLine(
-            locations=points,
-            color="blue",
-            weight=5,
-            opacity=0.8,
-            popup=folium.Popup(
-                f"<b>Name:</b> {road['name']}<br>"
-                f"<b>Speed Limit:</b> {road['speed_limit_kph']} km/h",
-                min_width=170,
-                max_width=300
+        folium.GeoJson(
+            data={
+                "type": "FeatureCollection",
+                "features": valid_features
+            },
+            style_function=lambda feature: {
+                "color": "blue",
+                "weight": 5,
+                "opacity": 0.8
+            },
+            tooltip=folium.GeoJsonTooltip(
+                fields=["name"],
+                aliases=["Name:"]
             ),
-            tooltip=road["name"]
+            popup=folium.GeoJsonPopup(
+                fields=["name", "speed_limit_kph"],
+                aliases=["Name:", "Speed Limit (km/h):"]
+            )
         ).add_to(m)
 
     # Display the selected bbox
