@@ -20,7 +20,7 @@ from streamlit_folium import st_folium
 def load_parking_areas(API_URL, bbox=None):
     all_parking = []
     offset = 0
-    limit = 20
+    limit = 300
 
     # Retrieve all matching parking areas
     while True:
@@ -52,23 +52,7 @@ def load_parking_areas(API_URL, bbox=None):
         if not items or offset >= data["count"]:
             break
 
-    # After retrieving all the records, we get the polygon geometry of each parking area
-    parking_records = []
-
-    for parking in all_parking:
-        parking_id = parking["parking_area_id"]
-
-        # Send a HTTP GET request to the FastAPI
-        response = requests.get(
-            API_URL + f"/api/v1/parking-areas/{parking_id}",
-            timeout=30
-        )
-        # If the server returns an error, raise an exception
-        response.raise_for_status()
-
-        parking_records.append(response.json())
-
-    return parking_records
+    return all_parking
 
 # Once we have retrieved the data, we can visually present it
 def show_parking_areas(API_URL):

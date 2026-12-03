@@ -106,7 +106,7 @@ class ParkingAreaDao:
         count = cursor.fetchone()[0]
 
         query = """
-            SELECT parking_area_id, name, capacity, created_at
+            SELECT parking_area_id, name, capacity, created_at, ST_AsGeoJSON(geom) AS geom
             FROM parking_area
             WHERE (%s IS NULL OR name ILIKE %s)
               AND (%s IS NULL OR ST_Intersects(
@@ -119,7 +119,12 @@ class ParkingAreaDao:
 
         result = []
         for row in cursor:
-            result.append(dict(row))
+            parking = dict(row)
+
+            if parking["geom"] is not None:
+                parking["geom"] = json.loads(parking["geom"])
+
+            result.append(parking)
 
         # Always close cursor
         cursor.close()
